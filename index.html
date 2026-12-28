@@ -23,19 +23,11 @@ body{background:var(--bg);color:var(--text);font:400 16px/1.5 var(--body);-webki
 :focus-visible{outline:2px solid var(--text);outline-offset:3px;border-radius:6px}
 .wrap{max-width:460px;margin:0 auto;padding:48px 18px 36px}
 
-/* orbit: one dot per free material, colors match the links below */
+/* атом: пять комет по трём орбитам, цвета как у ссылок ниже; движение в скрипте внизу страницы */
 .me{display:flex;flex-direction:column;align-items:center;text-align:center}
-.av{width:124px;height:124px;position:relative;display:grid;place-items:center}
-.orbit{position:absolute;inset:0;border-radius:50%;border:1px solid #3a2f27;animation:spin 40s linear infinite}
-.orbit i{position:absolute;width:10px;height:10px;border-radius:50%;left:50%;top:50%;margin:-5px 0 0 -5px}
-.orbit i:nth-child(1){background:var(--claude);transform:rotate(20deg) translateY(-62px)}
-.orbit i:nth-child(2){background:var(--violet);transform:rotate(92deg) translateY(-62px)}
-.orbit i:nth-child(3){background:var(--mint);transform:rotate(164deg) translateY(-62px)}
-.orbit i:nth-child(4){background:var(--rose);transform:rotate(236deg) translateY(-62px)}
-.orbit i:nth-child(5){background:var(--sky);transform:rotate(308deg) translateY(-62px)}
-.letter{width:92px;height:92px;border-radius:50%;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;font:900 42px var(--display);letter-spacing:-.04em;position:relative}
-@keyframes spin{to{transform:rotate(360deg)}}
-h1{font:900 26px/1.1 var(--display);margin-top:18px;letter-spacing:-.02em}
+.av{width:184px;height:184px;position:relative}
+.av canvas,.av svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+h1{font:900 26px/1.1 var(--display);margin-top:14px;letter-spacing:-.02em}
 .tag{color:var(--muted);margin-top:8px;max-width:30ch}
 
 .label{color:var(--muted);font-size:14px;margin:34px 0 10px}
@@ -55,7 +47,7 @@ h1{font:900 26px/1.1 var(--display);margin-top:18px;letter-spacing:-.02em}
 .socials a{color:var(--text);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:9px 16px;font-weight:500;font-size:15px}
 .socials a:hover{border-color:var(--text)}
 footer{color:var(--muted);font-size:12px;text-align:center;margin-top:36px}
-@media (prefers-reduced-motion:reduce){.link{transition:none}.orbit{animation:none}}
+@media (prefers-reduced-motion:reduce){.link{transition:none}}
 </style>
 <!-- Yandex.Metrika counter -->
 <script type="text/javascript">
@@ -78,7 +70,7 @@ document.addEventListener('click',function(e){var g=e.target.closest&&e.target.c
 <body>
 <main class="wrap">
   <header class="me">
-    <div class="av" aria-hidden="true"><div class="orbit"><i></i><i></i><i></i><i></i><i></i></div><div class="letter">Т</div></div>
+    <div class="av" aria-hidden="true"><canvas id="atom"></canvas><svg viewBox="0 0 1024 1024"><path fill="#f3eee6" stroke="#000" stroke-width="129.4" stroke-linejoin="round" paint-order="stroke" transform="translate(512 512) scale(0.46366 -0.46366) translate(-420.0 -375.0)" d="M291 639H549V0H291ZM21 750H819V520H21Z"/></svg></div>
     <h1>Татьяна</h1>
     <p class="tag">Строю личный бренд и продукты с ИИ. Показываю, как делаю контент, сайты и игры с Claude.</p>
   </header>
@@ -129,6 +121,53 @@ const box=document.getElementById('socials');
 SOCIALS.filter(s=>s[1]).forEach(([name,url])=>{
   const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent=name;box.appendChild(a);
 });
+</script>
+<script>
+// атом в шапке: кометы летят по орбитам за буквой «Т»
+(function(){
+  const LAP=14;              // секунд на один круг: больше = медленнее
+  const TAIL=75;             // длина хвоста в градусах
+  const RX=440,RY=168;       // размер орбит (холст 1024×1024)
+  const css=getComputedStyle(document.documentElement);
+  // [цвет, наклон орбиты, где стартует, размер точки]
+  const COMETS=[["--claude",-30,78,48],["--sky",-30,258,40],["--violet",30,18,48],["--rose",30,198,40],["--mint",90,318,44]]
+    .map(([c,tilt,start,r])=>{
+      const h=css.getPropertyValue(c).trim(),t=tilt*Math.PI/180;
+      return {rgb:[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),cos:Math.cos(t),sin:Math.sin(t),start,r};
+    });
+  const cv=document.getElementById('atom'),g=cv.getContext('2d');
+  if(!g)return;
+  function size(){const px=Math.round(cv.clientWidth*Math.min(window.devicePixelRatio||1,3));if(cv.width!==px)cv.width=cv.height=px}
+  function dot(o,deg,r,k){
+    const a=deg*Math.PI/180,x=RX*Math.sin(a),y=-RY*Math.cos(a);
+    g.fillStyle='rgb('+o.rgb.map(v=>Math.round(v*k)).join()+')';
+    g.beginPath();g.arc(512+x*o.cos-y*o.sin,512+x*o.sin+y*o.cos,r,0,7);g.fill();
+  }
+  function draw(turn){
+    g.setTransform(cv.width/1024,0,0,cv.width/1024,0,0);g.clearRect(0,0,1024,1024);
+    g.strokeStyle='#3f342b';g.lineWidth=7;
+    [-30,30,90].forEach(t=>{g.beginPath();g.ellipse(512,512,RX,RY,t*Math.PI/180,0,7);g.stroke()});
+    COMETS.forEach(o=>{
+      for(let i=0;i<=70;i++){const k=i/70;dot(o,o.start+turn-TAIL*(1-k),3.5+(o.r*.8-3.5)*Math.pow(k,1.3),.25+.57*Math.pow(k,1.5))}
+      dot(o,o.start+turn,o.r,1);
+    });
+  }
+  const calm=matchMedia('(prefers-reduced-motion:reduce)');
+  let id=0,seen=true,turn=0,last=0;
+  function frame(now){
+    if(last)turn=(turn+Math.min(now-last,100)/1000*360/LAP)%360;
+    last=now;draw(turn);id=requestAnimationFrame(frame);
+  }
+  function update(){
+    cancelAnimationFrame(id);last=0;size();draw(turn);
+    if(seen&&!calm.matches)id=requestAnimationFrame(frame);
+  }
+  // когда шапку пролистали, анимация спит и не тратит батарею
+  if(window.IntersectionObserver)new IntersectionObserver(e=>{seen=e[e.length-1].isIntersecting;update()}).observe(cv);
+  if(calm.addEventListener)calm.addEventListener('change',update);
+  addEventListener('resize',update);
+  update();
+})();
 </script>
 </body>
 </html>
